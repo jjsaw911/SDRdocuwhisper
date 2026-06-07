@@ -1,0 +1,33 @@
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+DerivedData/
+build/
+*.xcworkspace/xcuserdata/
+.swiftpm/
+
+# SDR captures & recordings (often huge)
+*.iq
+*.cfile
+*.wav
+*.bin
+*.raw
+recordings/
+captures/
+
+# Python (if any engine glue is Python)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Java / SDRTrunk
+*.class
+*.jar
+
+# Secrets / local config
+*.local
+.env
+config.local.*
