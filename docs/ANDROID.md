@@ -60,13 +60,22 @@ Identical responsibilities to the Mac build:
 - **`TrunkController`** owns the control-channel dongle, decodes channel grants
   (talkgroup → voice frequency), and commands the voice dongle to retune. Emits a
   `TrunkEvent` stream (`CallStart`, `Decode`, `CallEnd`, `SpectrumFrame`, …).
-- **`DecodeEngine`** — interface over the actual demod/vocoder. On Android the
-  realistic options are:
-  - A **native (NDK/C++)** DSP+vocoder pipeline compiled into the app (most
-    self-contained; the long-term target).
-  - Bridging an existing engine where licensing/portability allow.
-  Start with analog/`multimon`-style modes (POCSAG/FLEX/APRS) to prove the IQ →
-  decode → UI path end-to-end, then layer in digital voice (P25/DMR/NXDN).
+- **`DecodeEngine`** — interface over the actual demod/vocoder. The Android
+  implementation (`NativeDecodeEngine`) reuses the **same open-source decode
+  lineage as the Mac build**, compiled into the app via the **NDK** and called
+  over JNI:
+  - **dsd-fme** (C) — P25 / DMR / NXDN framing, decode, and trunking, plus
+    analog. The workhorse on the phone.
+  - **mbelib** (C) — AMBE/IMBE software vocoder.
+  - **OP25 is *not* used on Android** — its GNU Radio dependency is impractical
+    here, so dsd-fme covers P25 on the phone instead.
+
+  Because these are portable C, the bulk of the Mac decode work carries over
+  directly; only the OP25-specific P25 path is re-homed onto dsd-fme. Native
+  sources are vendored under `android/app/src/main/cpp/third_party/`; the JNI
+  bridge is `cpp/decode_jni.cpp`. **Licensing:** dsd-fme + mbelib are GPL, so the
+  Android app is GPL — fine for open source, but it rules out closed
+  redistribution (and the Apple App Store, which is the Mac side's concern).
 
 Everything the UI consumes is a **`Flow<TrunkEvent>`** — that single seam is what
 lets the app later point at a remote host instead of the on-device controller.
@@ -103,8 +112,11 @@ android/
         SdrService.kt                 # foreground service host
         radio/                        # USB-OTG dongle management
           Dongle.kt, DongleRole.kt, UsbDongleManager.kt
-        decode/                       # decode engine interface + stubs
-          DecodeEngine.kt
+        decode/                       # decode engine interface + native impl
+          DecodeEngine.kt, NativeDecodeEngine.kt
+      cpp/                            # NDK decode pipeline (JNI)
+        CMakeLists.txt, decode_jni.cpp
+        third_party/                  # vendored dsd-fme + mbelib (GPL)
         trunk/                        # trunk-tracking orchestration
           TrunkController.kt, TrunkEvent.kt
         ui/                           # Compose dashboard
