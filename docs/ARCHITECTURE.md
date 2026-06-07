@@ -92,6 +92,10 @@ This is where the trunk-tracking logic lives.
 
 - Exact IPC contract (WebSocket vs. Unix socket; message schema).
 - Whether to embed/drive SDRTrunk or mirror its decode pipeline natively.
-- Encrypted-traffic handling (detect & skip, never attempt to break).
+- Encrypted-traffic handling (detect & skip, never attempt to break) —
+  implemented in the [orchestration layer](../orchestration/README.md):
+  encryption is detected from the clear signalling (P25 ALGID/KID, DMR privacy
+  indicator), the call is labelled `🔒` with full metadata captured from the
+  control channel, and the vocoder is skipped for ciphertext.
 - Recording format, retention, and metadata indexing.
 - OP25 as an optional engine for P25 die-hards.
